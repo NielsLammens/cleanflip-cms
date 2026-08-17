@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="nl-BE">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CleanFlip Admin - Inhoudbeheer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; color: #333; }
+    .login-page { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
+    .login-box { background: white; padding: 40px; border-radius: 8px; width: 100%; max-width: 400px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    .login-box h1 { font-size: 24px; margin-bottom: 30px; text-align: center; color: #0d344b; }
+    .form-group { margin-bottom: 20px; }
+    label { display: block; font-weight: 500; margin-bottom: 8px; }
+    input[type="email"], input[type="password"] { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+    input[type="email"]:focus, input[type="password"]:focus { outline: none; border-color: #0d344b; box-shadow: 0 0 0 3px rgba(13, 52, 75, 0.1); }
+    .btn { padding: 12px 20px; border: none; border-radius: 4px; font-size: 14px; font-weight: 600; cursor: pointer; width: 100%; }
+    .btn-primary { background: #0d344b; color: white; }
+    .btn-primary:hover { background: #0a2438; }
+    .btn-secondary { background: #e0e0e0; color: #333; }
+    .btn-secondary:hover { background: #d0d0d0; }
+    .btn-small { padding: 8px 12px; font-size: 13px; width: auto; }
+    .error { color: #d32f2f; font-size: 13px; margin-top: 5px; }
+    .message { padding: 12px; border-radius: 4px; margin-bottom: 15px; }
+    .message.success { background: #e8f5e9; color: #2e7d32; }
+    .message.error { background: #ffebee; color: #c62828; }
+
+    .admin-layout { display: flex; min-height: 100vh; }
+    .sidebar { width: 250px; background: #0d344b; color: white; padding: 20px; overflow-y: auto; }
+    .sidebar h2 { font-size: 16px; margin-bottom: 20px; font-weight: 600; }
+    .sidebar nav a { display: block; padding: 10px 12px; color: white; text-decoration: none; border-radius: 4px; font-size: 14px; margin-bottom: 5px; }
+    .sidebar nav a:hover, .sidebar nav a.active { background: rgba(255,255,255,0.2); }
+    .sidebar .user-info { border-top: 1px solid rgba(255,255,255,0.2); padding-top: 15px; margin-top: 20px; font-size: 12px; }
+    .sidebar .logout-btn { margin-top: 10px; background: rgba(255,0,0,0.2); padding: 8px 12px; border: none; color: white; border-radius: 4px; cursor: pointer; width: 100%; font-size: 12px; }
+
+    .main-content { flex: 1; padding: 30px; overflow-y: auto; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+    .header h1 { font-size: 28px; color: #0d344b; }
+
+    .content-section { background: white; border-radius: 8px; padding: 25px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .section-title { font-size: 18px; font-weight: 600; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid #f0f0f0; }
+
+    .content-group { margin-bottom: 20px; }
+    .content-group label { display: block; font-weight: 500; margin-bottom: 8px; color: #333; font-size: 14px; }
+    .content-group input[type="text"], .content-group textarea { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 4px; font-family: inherit; font-size: 14px; }
+    .content-group textarea { resize: vertical; min-height: 80px; }
+    .content-group input:focus, .content-group textarea:focus { outline: none; border-color: #0d344b; box-shadow: 0 0 0 3px rgba(13, 52, 75, 0.1); }
+    .content-group .char-count { font-size: 12px; color: #999; margin-top: 5px; }
+
+    .action-buttons { display: flex; gap: 10px; margin-top: 20px; }
+    .action-buttons .btn { margin: 0; }
+
+    .tab-buttons { display: flex; gap: 10px; margin-bottom: 20px; }
+    .tab-buttons button { padding: 10px 15px; border: 1px solid #ddd; background: white; cursor: pointer; border-radius: 4px; font-size: 14px; }
+    .tab-buttons button.active { background: #0d344b; color: white; border-color: #0d344b; }
+
+    .section-hide { display: none; }
+
+    @media (max-width: 768px) {
+      .admin-layout { flex-direction: column; }
+      .sidebar { width: 100%; }
+      .header { flex-direction: column; align-items: flex-start; gap: 15px; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="login-page" class="login-page">
+  <div class="login-box">
+    <h1>CleanFlip Admin</h1>
+    <div id="login-message"></div>
+    <div class="form-group">
+      <label for="login-email">E-mailadres</label>
+      <input type="email" id="login-email" placeholder="admin@cleanflip.be">
+    </div>
+    <div class="form-group">
+      <label for="login-password">Wachtwoord</label>
+      <input type="password" id="login-password" placeholder="Voer uw wachtwoord in">
+    </div>
+    <button class="btn btn-primary" onclick="handleLogin()">Inloggen</button>
+  </div>
+</div>
+
+<div id="admin-page" class="admin-layout" style="display: none;">
+  <div class="sidebar">
+    <h2>CleanFlip CMS</h2>
+    <nav>
+      <a href="#" onclick="showSection('home'); return false;" class="nav-link active" data-section="home">Startpagina</a>
+      <a href="#" onclick="showSection('global'); return false;" class="nav-link" data-section="global">Contactgegevens</a>
+    </nav>
+    <div class="user-info">
+      <div id="user-email"></div>
+      <button class="logout-btn" onclick="handleLogout()">Uitloggen</button>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="header">
+      <h1>Inhoudbeheer</h1>
+      <div id="status-message"></div>
+    </div>
+
+    <!-- HOME PAGE -->
+    <div id="home" class="page-section">
+      <div class="tab-buttons">
+        <button class="tab-btn active" onclick="showTab('home', 'hero')">Hero</button>
+        <button class="tab-btn" onclick="showTab('home', 'services')">Diensten</button>
+        <button class="tab-btn" onclick="showTab('home', 'process')">Werkwijze</button>
+        <button class="tab-btn" onclick="showTab('home', 'reasons')">Voordelen</button>
+        <button class="tab-btn" onclick="showTab('home', 'faq')">Vragen</button>
+      </div>
+
+      <!-- Hero Section -->
+      <div id="home-hero" class="content-section">
+        <div class="section-title">Hoofdsectie (Hero)</div>
+        <div class="content-group">
+          <label>Kleine titel bovenaan</label>
+          <input type="text" data-page="home" data-section="hero" data-key="eyebrow" placeholder="Bijv: Ontruiming & schoonmaak van A tot Z">
+        </div>
+        <div class="content-group">
+          <label>Grote titel</label>
+          <input type="text" data-page="home" data-section="hero" data-key="heading" placeholder="Bijv: Van vol of vervuild naar helemaal klaar.">
+          <div class="char-count">HTML toegestaan: gebruik &lt;br&gt; voor regelbreuk, &lt;em&gt; voor cursief</div>
+        </div>
+        <div class="content-group">
+          <label>Beschrijving</label>
+          <textarea data-page="home" data-section="hero" data-key="copy" placeholder="Beschrijf wat u doet..."></textarea>
+        </div>
+        <div class="action-buttons">
+          <button class="btn btn-primary" onclick="saveAll()">💾 Alles opslaan</button>
+        </div>
+      </div>
+
+      <!-- Services Section -->
+      <div id="home-services" class="content-section section-hide">
+        <div class="section-title">Diensten (7 services)</div>
+        <div id="services-container"></div>
+        <div class="action-buttons">
+          <button class="btn btn-primary" onclick="saveAll()">💾 Alles opslaan</button>
+        </div>
+      </div>
+
+      <!-- Process Section -->
+      <div id="home-process" class="content-section section-hide">
+        <div class="section-title">Werkwijze (3 stappen)</div>
+        <div id="process-container"></div>
+        <div class="action-buttons">
+          <button class="btn btn-primary" onclick="saveAll()">💾 Alles opslaan</button>
+        </div>
+      </div>
+
+      <!-- Reasons Section -->
+      <div id="home-reasons" class="content-section section-hide">
+        <div class="section-title">Voordelen (4 punten)</div>
+        <div id="reasons-container"></div>
+        <div class="action-buttons">
+          <button class="btn btn-primary" onclick="saveAll()">💾 Alles opslaan</button>
+        </div>
+      </div>
+
+      <!-- FAQ Section -->
+      <div id="home-faq" class="content-section section-hide">
+        <div class="section-title">Veelgestelde vragen</div>
+        <div id="faq-container"></div>
+        <div class="action-buttons">
+          <button class="btn btn-primary" onclick="saveAll()">💾 Alles opslaan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GLOBAL (CONTACT) PAGE -->
+    <div id="global" class="page-section" style="display: none;">
+      <div class="content-section">
+        <div class="section-title">Contactgegevens</div>
+        <div class="content-group">
+          <label>Telefoonnummer</label>
+          <input type="text" data-page="global" data-section="contact" data-key="phone" placeholder="0472 30 33 08">
+        </div>
+        <div class="content-group">
+          <label>E-mailadres</label>
+          <input type="text" data-page="global" data-section="contact" data-key="email" placeholder="contact@cleanflip.be">
+        </div>
+        <div class="content-group">
+          <label>Adres</label>
+          <input type="text" data-page="global" data-section="contact" data-key="address" placeholder="Poperingseweg 9, 8900 Ieper">
+        </div>
+        <div class="content-group">
+          <label>BTW-nummer</label>
+          <input type="text" data-page="global" data-section="contact" data-key="vat" placeholder="BE1010981609">
+        </div>
+        <div class="action-buttons">
+          <button class="btn btn-primary" onclick="saveAll()">💾 Alles opslaan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let token = null;
+let allContent = {};
+
+async function handleLogin() {
+  const email = document.getElementById('login-email').value;
+  const password = document.getElementById('login-password').value;
+
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Login failed');
+
+    token = data.token;
+    localStorage.setItem('cms_token', token);
+    document.getElementById('login-page').style.display = 'none';
+    document.getElementById('admin-page').style.display = 'flex';
+    document.getElementById('user-email').textContent = data.user.email;
+
+    await loadContent();
+    renderContent();
+  } catch (err) {
+    const msg = document.getElementById('login-message');
+    msg.className = 'message error';
+    msg.textContent = '❌ ' + err.message;
+  }
+}
+
+function handleLogout() {
+  token = null;
+  localStorage.removeItem('cms_token');
+  document.getElementById('admin-page').style.display = 'none';
+  document.getElementById('login-page').style.display = 'flex';
+  document.getElementById('login-email').value = '';
+  document.getElementById('login-password').value = '';
+}
+
+async function loadContent() {
+  try {
+    const res = await fetch('/api/content');
+    allContent = await res.json();
+  } catch (err) {
+    showMessage('Error loading content: ' + err.message, 'error');
+  }
+}
+
+function renderContent() {
+  renderServices();
+  renderProcess();
+  renderReasons();
+  renderFAQ();
+  loadInputValues();
+}
+
+function renderServices() {
+  const container = document.getElementById('services-container');
+  container.innerHTML = '';
+  for (let i = 1; i <= 7; i++) {
+    container.innerHTML += `
+      <div style="margin-bottom: 20px; padding: 15px; background: #f9f9f9; border-radius: 4px;">
+        <h4 style="margin-bottom: 10px; color: #0d344b;">Dienst ${i}</h4>
+        <div class="content-group">
+          <label>Titel</label>
+          <input type="text" data-page="home" data-section="services" data-key="service_${i}_title" placeholder="Titel van dienst ${i}">
+        </div>
+        <div class="content-group">
+          <label>Beschrijving</label>
+          <textarea data-page="home" data-section="services" data-key="service_${i}_desc" placeholder="Korte beschrijving..."></textarea>
+        </div>
+      </div>
+    `;
+  }
+}
+
+function renderProcess() {
+  const container = document.getElementById('process-container');
+  container.innerHTML = '';
+  for (let i = 1; i <= 3; i++) {
+    container.innerHTML += `
+      <div style="margin-bottom: 20px; padding: 15px; background: #f9f9f9; border-radius: 4px;">
+        <h4 style="margin-bottom: 10px; color: #0d344b;">Stap ${i}</h4>
+        <div class="content-group">
+          <label>Titel</label>
+          <input type="text" data-page="home" data-section="process" data-key="step_${i}_title" placeholder="Staptitel">
+        </div>
+        <div class="content-group">
+          <label>Beschrijving</label>
+          <textarea data-page="home" data-section="process" data-key="step_${i}_desc" placeholder="Stapdescriptie..."></textarea>
+        </div>
+      </div>
+    `;
+  }
+}
+
+function renderReasons() {
+  const container = document.getElementById('reasons-container');
+  container.innerHTML = '';
+  for (let i = 1; i <= 4; i++) {
+    container.innerHTML += `
+      <div style="margin-bottom: 20px; padding: 15px; background: #f9f9f9; border-radius: 4px;">
+        <h4 style="margin-bottom: 10px; color: #0d344b;">Voordeel ${i}</h4>
+        <div class="content-group">
+          <label>Titel</label>
+          <input type="text" data-page="home" data-section="reasons" data-key="reason_${i}_title" placeholder="Voordeel">
+        </div>
+        <div class="content-group">
+          <label>Beschrijving</label>
+          <textarea data-page="home" data-section="reasons" data-key="reason_${i}_desc" placeholder="Beschrijving..."></textarea>
+        </div>
+      </div>
+    `;
+  }
+}
+
+function renderFAQ() {
+  const container = document.getElementById('faq-container');
+  container.innerHTML = '';
+  for (let i = 1; i <= 4; i++) {
+    container.innerHTML += `
+      <div style="margin-bottom: 20px; padding: 15px; background: #f9f9f9; border-radius: 4px;">
+        <h4 style="margin-bottom: 10px; color: #0d344b;">Vraag ${i}</h4>
+        <div class="content-group">
+          <label>Vraag</label>
+          <input type="text" data-page="home" data-section="faq" data-key="faq_${i}_q" placeholder="Stelt de klant deze vraag?">
+        </div>
+        <div class="content-group">
+          <label>Antwoord</label>
+          <textarea data-page="home" data-section="faq" data-key="faq_${i}_a" placeholder="Uw antwoord..."></textarea>
+        </div>
+      </div>
+    `;
+  }
+}
+
+function loadInputValues() {
+  document.querySelectorAll('input[data-page], textarea[data-page]').forEach(el => {
+    const { page, section, key } = el.dataset;
+    if (allContent[page] && allContent[page][section] && allContent[page][section][key]) {
+      el.value = allContent[page][section][key];
+    }
+  });
+}
+
+async function saveAll() {
+  const inputs = document.querySelectorAll('input[data-page], textarea[data-page]');
+  let saved = 0;
+
+  for (const input of inputs) {
+    const { page, section, key } = input.dataset;
+    try {
+      await fetch(`/api/content/${page}/${section}/${key}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ value: input.value })
+      });
+      saved++;
+    } catch (err) {
+      console.error('Save error:', err);
+    }
+  }
+
+  showMessage(`✅ ${saved} wijzigingen opgeslagen!`, 'success');
+}
+
+function showMessage(msg, type) {
+  const el = document.getElementById('status-message');
+  el.className = 'message ' + type;
+  el.textContent = msg;
+  setTimeout(() => { el.textContent = ''; }, 3000);
+}
+
+function showSection(section) {
+  document.querySelectorAll('.page-section').forEach(el => el.style.display = 'none');
+  document.getElementById(section).style.display = 'block';
+  document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
+  document.querySelector(`[data-section="${section}"]`).classList.add('active');
+}
+
+function showTab(page, section) {
+  const parent = document.getElementById(page);
+  parent.querySelectorAll('.content-section').forEach(el => el.classList.add('section-hide'));
+  document.getElementById(`${page}-${section}`).classList.remove('section-hide');
+
+  parent.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+// Check if already logged in
+window.addEventListener('load', () => {
+  const stored = localStorage.getItem('cms_token');
+  if (stored) {
+    token = stored;
+    document.getElementById('login-page').style.display = 'none';
+    document.getElementById('admin-page').style.display = 'flex';
+    loadContent().then(() => {
+      renderContent();
+      document.getElementById('user-email').textContent = 'Ingelogd';
+    });
+  }
+});
+</script>
+
+</body>
+</html>
